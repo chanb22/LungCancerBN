@@ -1,3 +1,4 @@
+# %load lung_cancer.py
 # CSC4025Z Artifical Intelligence
 # Assignment 1: Bayesian Networks
 # Department of Computer Science, University of Cape Town
@@ -9,6 +10,7 @@
 import pyagrum as gum
 import pyagrum.lib.notebook as gnb
 import pandas as pd
+from sklearn.utils import resample
 
 # load CSV dataset
 df = pd.read_csv("survey lung cancer.csv")
@@ -34,6 +36,22 @@ for c in bool_cols:
 # discretize age into 3 categories
 df['AGE_CATEGORY'] = pd.cut(df['AGE'], bins=[0,39,59,200], labels=['YOUNG','MIDDLE','OLDER'])
 df['AGE_CATEGORY'] = df['AGE_CATEGORY'].astype(str)
+
+# split postive and negative lung cancer cases
+df_positive = df[df['LUNG_CANCER'] == 'YES']
+df_negative = df[df['LUNG_CANCER'] == 'NO']
+
+# create additional samples - resample from negative cases [twice as many]
+# resample -- from sklearn.utils import resample
+df_extra_samples = resample(
+    df_negative,
+    replace=True,
+    n_samples=len(df_positive) * 2, # Any factor - as long as its positive
+    random_state=42
+)
+
+# Add resampled back to original dataset
+df_resampled = pd.concat([df_positive, df_extra_samples])
 
 # create bayesian network
 bn = gum.BayesNet('LungCancerBN')
@@ -89,7 +107,7 @@ for s in ['COUGHING','SHORTNESS_OF_BREATH','CHEST_PAIN','SWALLOWING_DIFFICULTY',
     bn.addArc('LUNG_CANCER', s)
 
 # create a learner using the dataframe and bayesian network
-learner = gum.BNLearner(df, bn) 
+learner = gum.BNLearner(df_resampled, bn) 
 # use smoothing prior (1.0 is laplace) to avoid errors with missing sets
 learner.useSmoothingPrior(1.0)
 # learn parameters only (the structure is unchanged, we just want to learn and generate the conditional probability tables)
