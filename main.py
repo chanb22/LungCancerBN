@@ -7,6 +7,7 @@
 import pandas as pd
 import pyagrum as gum
 import pyagrum.lib.notebook as gnb
+from sklearn.utils import resample
 
 # Load CSV dataset
 df = pd.read_csv("survey lung cancer.csv")
@@ -49,6 +50,23 @@ df["AGE_CATEGORY"] = pd.cut(
     df["AGE"], bins=[0, 39, 59, 200], labels=["YOUNG", "MIDDLE", "OLDER"]
 )
 df["AGE_CATEGORY"] = df["AGE_CATEGORY"].astype(str)
+
+# split postive and negative lung cancer cases
+df_positive = df[df['LUNG_CANCER'] == 'YES']
+df_negative = df[df['LUNG_CANCER'] == 'NO']
+
+# create additional samples - resample from negative cases [twice as many]
+# resample -- from sklearn.utils import resample
+df_extra_samples = resample(
+    df_negative,
+    replace=True,
+    n_samples=len(df_positive) * 2, # Any factor - as long as its positive
+    random_state=42
+)
+
+# Add resampled back to original dataset
+df_resampled = pd.concat([df_positive, df_extra_samples])
+
 
 # Create bayesian network
 bn = gum.BayesNet("LungCancerBN")
@@ -144,7 +162,7 @@ for s in [
 bn
 
 # Create a learner using the dataframe and bayesian network
-learner = gum.BNLearner(df, bn)
+learner = gum.BNLearner(df_resampled, bn)
 # Use smoothing prior to avoid errors with missing sets (1.0 is laplace)
 learner.useSmoothingPrior(1.0)
 # Learn parameters only (the structure is unchanged, we only learn and generate the conditional probability tables)
