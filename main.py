@@ -7,7 +7,6 @@
 import pandas as pd
 import pyagrum as gum
 import pyagrum.lib.notebook as gnb
-from sklearn.utils import resample
 
 # Load CSV dataset
 df = pd.read_csv("survey lung cancer.csv")
@@ -47,122 +46,94 @@ for c in bool_cols:
 
 # Discretize age into 3 categories with high YOUNG because under-represented
 df["AGE_CATEGORY"] = pd.cut(
-    df["AGE"], bins=[0, 39, 59, 200], labels=["YOUNG", "MIDDLE", "OLDER"]
+    df["AGE"], bins=[0, 50, 200], labels=["YOUNG", "OLD"]
 )
 df["AGE_CATEGORY"] = df["AGE_CATEGORY"].astype(str)
 
+# Unays CPT gen code here
+
 # Create bayesian network
 bn = gum.BayesNet("LungCancerBN")
+# Create decision network
+dn = gum.InfluenceDiagram()
 
+# This builds the network (reusable across BN and DN)
+def build_network(network: gum.BayesNet | gum.InfluenceDiagram) -> None:
+    # Define helper function to add nodes more easily
+    def add_binary_node(network, name):
+        return network.add(gum.LabelizedVariable(name, name, ["NO", "YES"]))
 
-# Define helper function to add nodes more easily
-def add_binary_node(bn, name):
-    return bn.add(gum.LabelizedVariable(name, name, ["NO", "YES"]))
+    # Add age and gender categorical nodes
+    network.add(gum.LabelizedVariable("AGE_CATEGORY", "AGE_CATEGORY", ["YOUNG", "OLD"]))
+    network.add(gum.LabelizedVariable("GENDER", "GENDER", ["M", "F"]))
 
+    # Add all the binary nodes
+    #add_binary_node(network, "PEER_PRESSURE")
+    add_binary_node(network, "SMOKING")
+    add_binary_node(network, "YELLOW_FINGERS")
+    #add_binary_node(network, "ALCOHOL_CONSUMING")
+    #add_binary_node(network, "CHRONIC_DISEASE")
+    #add_binary_node(network, "ALLERGY")
+    #add_binary_node(network, "ANXIETY")
+    #add_binary_node(network, "FATIGUE")
+    #add_binary_node(network, "WHEEZING")
+    add_binary_node(network, "COUGHING")
+    add_binary_node(network, "SHORTNESS_OF_BREATH")
+    #add_binary_node(network, "SWALLOWING_DIFFICULTY")
+    add_binary_node(network, "CHEST_PAIN")
+    add_binary_node(network, "LUNG_CANCER")
 
-# Add all the binary nodes
-vn = {}
-#vn["PEER_PRESSURE"] = add_binary_node(bn, "PEER_PRESSURE")
-vn["SMOKING"] = add_binary_node(bn, "SMOKING")
-vn["YELLOW_FINGERS"] = add_binary_node(bn, "YELLOW_FINGERS")
-#vn["ALCOHOL_CONSUMING"] = add_binary_node(bn, "ALCOHOL_CONSUMING")
-#vn["CHRONIC_DISEASE"] = add_binary_node(bn, "CHRONIC_DISEASE")
-#vn["ALLERGY"] = add_binary_node(bn, "ALLERGY")
-#vn["ANXIETY"] = add_binary_node(bn, "ANXIETY")
-#vn["FATIGUE"] = add_binary_node(bn, "FATIGUE")
-#vn["WHEEZING"] = add_binary_node(bn, "WHEEZING")
-vn["COUGHING"] = add_binary_node(bn, "COUGHING")
-vn["SHORTNESS_OF_BREATH"] = add_binary_node(bn, "SHORTNESS_OF_BREATH")
-#vn["SWALLOWING_DIFFICULTY"] = add_binary_node(bn, "SWALLOWING_DIFFICULTY")
-vn["CHEST_PAIN"] = add_binary_node(bn, "CHEST_PAIN")
-vn["LUNG_CANCER"] = add_binary_node(bn, "LUNG_CANCER")
+    # Add arcs connecting nodes (motivation commented as BibTeX label)
+    #network.addArc("PEER_PRESSURE", "SMOKING") # PeerPressureSmoking
+    #network.addArc("PEER_PRESSURE", "ALCOHOL_CONSUMING")
+    #network.addArc("ALCOHOL_CONSUMING", "SMOKING")
+    network.addArc("SMOKING", "YELLOW_FINGERS") # SmokingYellowFingers
+    network.addArc("SMOKING", "COUGHING") # LungCancer
+#    network.addArc("SMOKING", "WHEEZING") # LungCancer
+    network.addArc("SMOKING", "SHORTNESS_OF_BREATH") # LungCancer
+    network.addArc("SMOKING", "LUNG_CANCER") # SmokingLungCancer
+    network.addArc("AGE_CATEGORY", "LUNG_CANCER") # AgeLungCancer
+    network.addArc("GENDER", "LUNG_CANCER") # GenderLungCancer
+#    network.addArc("ALLERGY", "WHEEZING")
+#    network.addArc("ALLERGY", "COUGHING")
+#    network.addArc("CHRONIC_DISEASE", "FATIGUE")
+#    network.addArc("CHRONIC_DISEASE", "SHORTNESS_OF_BREATH")
+#    network.addArc("ANXIETY", "FATIGUE")
+#    network.addArc("ANXIETY", "SHORTNESS_OF_BREATH")
 
-# Add age and gender categorical nodes
-age_id = bn.add(
-    gum.LabelizedVariable("AGE_CATEGORY", "Age category", ["YOUNG", "MIDDLE", "OLDER"])
-)
-gender_id = bn.add(gum.LabelizedVariable("GENDER", "GENDER", ["M", "F"]))
+    # LungCancer
+    for symptom in [
+        "COUGHING",
+        "SHORTNESS_OF_BREATH",
+        "CHEST_PAIN",
+    #    "SWALLOWING_DIFFICULTY",
+    #    "FATIGUE",
+    #    "WHEEZING",
+    ]:
+        network.addArc("LUNG_CANCER", symptom)
 
-# Add arcs connecting nodes (motivation in comments)
-#bn.addArc(
-#    "PEER_PRESSURE", "SMOKING"
-#)  # Freedman KS, Nelson NM, Feldman LL. Smoking initiation among young adults in the United States and Canada, 1998-2010: a systematic review. Prev Chronic Dis 2012;9:110037. DOI: http://dx.doi.org/10.5888/pcd9.110037.
-#bn.addArc(
-#    "PEER_PRESSURE", "ALCOHOL_CONSUMING"
-#)  # do we really need a study to prove this? haha
-#bn.addArc("ALCOHOL_CONSUMING", "SMOKING")  # alcohol use is correlated with smoking
-bn.addArc(
-    "SMOKING", "YELLOW_FINGERS"
-)  # John G, Pasche S, Rothen N, Charmoy A, Delhumeau-Cartier C, Genné D. Tobacco-stained fingers: a clue for smoking-related disease or harmful alcohol use? A case-control study. BMJ Open. 2013 Nov 7;3(11):e003304. doi: 10.1136/bmjopen-2013-003304. PMID: 24202054; PMCID: PMC3822299.
-bn.addArc(
-    "SMOKING", "COUGHING"
-)  # https://www.mayoclinic.org/diseases-conditions/lung-cancer/symptoms-causes/syc-20374620
-#bn.addArc(
-#    "SMOKING", "WHEEZING"
-#)  # https://www.mayoclinic.org/diseases-conditions/lung-cancer/symptoms-causes/syc-20374620
-bn.addArc(
-    "SMOKING", "SHORTNESS_OF_BREATH"
-)  # https://www.mayoclinic.org/diseases-conditions/lung-cancer/symptoms-causes/syc-20374620
-bn.addArc(
-    "SMOKING", "LUNG_CANCER"
-)  # https://www.who.int/news-room/fact-sheets/detail/lung-cancer
-bn.addArc(
-    "AGE_CATEGORY", "LUNG_CANCER"
-)  # https://www.cancer.org/health-care-professionals/american-cancer-society-prevention-early-detection-guidelines/lung-cancer-screening-guidelines.html
-bn.addArc(
-    "GENDER", "LUNG_CANCER"
-)  # Fidler-Benaoudia MM, Torre LA, Bray F, Ferlay J, Jemal A. Lung cancer incidence in young women vs. young men: A systematic analysis in 40 countries. Int J Cancer. 2020 Aug 1;147(3):811-819. doi: 10.1002/ijc.32809. Epub 2020 Feb 5. PMID: 32020598.
-#bn.addArc(
-#    "ALLERGY", "WHEEZING"
-#)  # allergic respiratory disease causes wheezing; including this prevents wrongly attributing this symptom exclusively to lung cancer
-#bn.addArc(
-#    "ALLERGY", "COUGHING"
-#)  # allergic respiratory disease causes coughing; including this prevents wrongly attributing this symptom exclusively to lung cancer
-#bn.addArc("CHRONIC_DISEASE", "FATIGUE")  # comorbid chronic disease can cause fatigue
-#bn.addArc(
-#    "CHRONIC_DISEASE", "SHORTNESS_OF_BREATH"
-#)  # comorbid chronic disease can cause shortness of breath
-#bn.addArc(
-#    "ANXIETY", "FATIGUE"
-#)  # obviously... and it also can amplify existing fatigue too
-#bn.addArc("ANXIETY", "SHORTNESS_OF_BREATH")  # ever been REALLY anxious before? yep...
+# Build the networks
+build_network(bn)
+build_network(dn)
 
-# lung cancer has A LOT of symptoms
-# https://www.mayoclinic.org/diseases-conditions/lung-cancer/symptoms-causes/syc-20374620
-for s in [
-    "COUGHING",
-    "SHORTNESS_OF_BREATH",
-    "CHEST_PAIN",
-#    "SWALLOWING_DIFFICULTY",
-#    "FATIGUE",
-#    "WHEEZING",
-]:
-    bn.addArc("LUNG_CANCER", s)
+# Add decision making and utility function to DN
+dn.addDecisionNode(gum.LabelizedVariable("RECOMMEND_SCREENING", "RECOMMEND_SCREENING", 2))
+dn.addUtilityNode(gum.LabelizedVariable("U", "U", 1))
+dn.utility("U")[{'RECOMMEND_SCREENING':0,'LUNG_CANCER':0}] = 10
+dn.utility("U")[{'RECOMMEND_SCREENING':0,'LUNG_CANCER':1}] = -30
+dn.utility("U")[{'RECOMMEND_SCREENING':1,'LUNG_CANCER':0}] = -10
+dn.utility("U")[{'RECOMMEND_SCREENING':1,'LUNG_CANCER':1}] = 30
 
-# Create a learner using the dataframe and bayesian network
-learner = gum.BNLearner(df, bn)
-# Use smoothing prior to avoid errors with missing sets (1.0 is laplace)
-learner.useSmoothingPrior(1.0)
-# Learn parameters only (the structure is unchanged, we only learn and generate the conditional probability tables)
-learned_bn = learner.learnParameters(bn.dag())
-
-# Perform inference without evidence
-ie = gum.LazyPropagation(learned_bn)
+# Perform inference on BN without evidence
+ie = gum.LazyPropagation(bn)
 ie.makeInference()
 
-# Perform inference with some evidence
+# Perform inference on BN with some evidence
 evidence = {"SMOKING": "YES", "YELLOW_FINGERS": "YES", "COUGHING": "YES"}
 for var, val in evidence.items():
     ie.addEvidence(var, val)
 ie.makeInference()
 
-# Show some results from previous inference
-posterior = ie.posterior(learned_bn.idFromName("LUNG_CANCER"))
-print("P(LUNG_CANCER=no) = ", posterior[0])
-print("P(LUNG_CANCER=yes) = ", posterior[1])
-
-# Show inference graphically (requires jupyter)
-gnb.showInference(learned_bn)
-
-# Show bn (requires jupyter)
-bn
+# Perform inference on DN without evidence
+#ie = gum.ShaferShenoyLIMIDInference(dn)
+#ie.makeInference()
