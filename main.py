@@ -7,6 +7,7 @@
 import pandas as pd
 import pyagrum as gum
 import pyagrum.lib.notebook as gnb
+from sklearn.utils import resample
 
 # Load CSV dataset
 df = pd.read_csv("survey lung cancer.csv")
