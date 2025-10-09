@@ -72,7 +72,7 @@ def main():
     # --- Data loading
 
     # Load CSV dataset
-    df = pd.read_csv("survey lung cancer.csv")
+    df = pd.read_csv("./survey-lung-cancer.csv")
 
     # --- Data preprocessing
 
