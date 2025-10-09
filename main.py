@@ -147,22 +147,48 @@ dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -10
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
 
-# --- Network usage
+# # --- Network usage
 
-# Perform inference on BN without evidence
-ie = gum.LazyPropagation(bn)
-ie.makeInference()
+# # Perform inference on BN without evidence
+# ie = gum.LazyPropagation(bn)
+# ie.makeInference()
 
-# Perform inference on BN with some evidence
-evidence = {"SMOKING": 1, "YELLOW_FINGERS": 1, "COUGHING": 1}
-for var, val in evidence.items():
-    ie.addEvidence(var, val)
-ie.makeInference()
+# # Perform inference on BN with some evidence
+# evidence = {"SMOKING": 1, "YELLOW_FINGERS": 1, "COUGHING": 1}
+# for var, val in evidence.items():
+#     ie.addEvidence(var, val)
+# ie.makeInference()
 
-# Perform inference on DN without evidence
-ie_dn = gum.ShaferShenoyLIMIDInference(dn)
-ie_dn.makeInference()
-print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
-print(f"Expected utility: {ie_dn.MEU()}")
+# # Perform inference on DN without evidence
+# ie_dn = gum.ShaferShenoyLIMIDInference(dn)
+# ie_dn.makeInference()
+# print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
+# print(f"Expected utility: {ie_dn.MEU()}")
 
-gnb.showInference(dn, evs=evidence)
+# gnb.showInference(dn, evs=evidence)
+
+queries = [
+    {"FEMALE": 1, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1, "SHORTNESS_OF_BREATH": 1},
+    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 1},
+    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 0, "SHORTNESS_OF_BREATH": 0}
+]
+
+# BN queries
+for q in queries: 
+    # evidence needs to be reset for ereach query 
+    ie_bn = gum.LazyPropagation(bn)
+    for var, val in q.items():
+        ie_bn.addEvidence(var, val)
+    ie_bn.makeInference()
+
+    print(f"Query {q}: P(LUNG_CANCER=1) = {ie_bn.posterior('LUNG_CANCER')[1]}")
+
+# DN queries
+for q in queries:
+    # evidence needs to be reset for ereach query 
+    ie_dn = gum.ShaferShenoyLIMIDInference(dn)
+    for var, val in q.items():
+        ie_dn.addEvidence(var, val)
+    ie_dn.makeInference()
+
+    print(f"Query {q}: Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}, Expected utility = {ie_dn.MEU()}")
