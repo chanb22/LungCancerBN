@@ -12,3 +12,5 @@ run:
 clean:
 	rm -rf venv/
 	rm -rf __pycache__
+	rm -rf .ipynb_checkpoints/
+
