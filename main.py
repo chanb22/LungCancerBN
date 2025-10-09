@@ -108,7 +108,7 @@ for c in bool_cols:
     df[c] = df[c].replace({2: 1, 1: 0})
 
 # Discretize age into 2 categories with high YOUNG because under-represented
-df["OLD_AGE"] = pd.cut(df["AGE"], bins=[0, 50, 200], labels=[0, 1])
+df["OLD_AGE"] = pd.cut(df["AGE"], bins=[0, 65, 200], labels=[0, 1])
 
 # Convert GENDER into FEMALE
 df["FEMALE"] = df["GENDER"].map({"M": 0, "F": 1}).astype(int)
