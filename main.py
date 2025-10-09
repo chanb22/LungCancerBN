@@ -68,106 +68,101 @@ def add_cpts_to_network(
         print(net.cpt(node))
 
 
-def main():
-    # --- Data loading
+# --- Data loading
 
-    # Load CSV dataset
-    df = pd.read_csv("./survey-lung-cancer.csv")
+# Load CSV dataset
+df = pd.read_csv("./survey-lung-cancer.csv")
 
-    # --- Data preprocessing
+# --- Data preprocessing
 
-    # Rename some columns for better consistency
-    df = df.rename(
-        columns={
-            "CHRONIC DISEASE": "CHRONIC_DISEASE",
-            "FATIGUE ": "FATIGUE",
-            "ALLERGY ": "ALLERGY",
-            "ALCOHOL CONSUMING": "ALCOHOL_CONSUMING",
-            "SHORTNESS OF BREATH": "SHORTNESS_OF_BREATH",
-            "SWALLOWING DIFFICULTY": "SWALLOWING_DIFFICULTY",
-            "CHEST PAIN": "CHEST_PAIN",
-        }
-    )
+# Rename some columns for better consistency
+df = df.rename(
+    columns={
+        "CHRONIC DISEASE": "CHRONIC_DISEASE",
+        "FATIGUE ": "FATIGUE",
+        "ALLERGY ": "ALLERGY",
+        "ALCOHOL CONSUMING": "ALCOHOL_CONSUMING",
+        "SHORTNESS OF BREATH": "SHORTNESS_OF_BREATH",
+        "SWALLOWING DIFFICULTY": "SWALLOWING_DIFFICULTY",
+        "CHEST PAIN": "CHEST_PAIN",
+    }
+)
 
-    # Drop unused columns
-    unused_cols = [
-        "ANXIETY",
-        "PEER_PRESSURE",
-        "CHRONIC_DISEASE",
-        "FATIGUE",
-        "ALLERGY",
-        "WHEEZING",
-        "ALCOHOL_CONSUMING",
-        "SWALLOWING_DIFFICULTY",
-    ]
-    df.drop(columns=unused_cols, axis=1, inplace=True)
+# Drop unused columns
+unused_cols = [
+    "ANXIETY",
+    "PEER_PRESSURE",
+    "CHRONIC_DISEASE",
+    "FATIGUE",
+    "ALLERGY",
+    "WHEEZING",
+    "ALCOHOL_CONSUMING",
+    "SWALLOWING_DIFFICULTY",
+]
+df.drop(columns=unused_cols, axis=1, inplace=True)
 
-    # Map booleans (2 or 1 to be 'YES' or 'NO')
-    df_cols = list(df.columns)
-    bool_cols = [item for item in df_cols if item not in ["GENDER", "AGE"]]
-    for c in bool_cols:
-        df[c] = df[c].replace({2: 1, 1: 0})
+# Map booleans (2 or 1 to be 'YES' or 'NO')
+df_cols = list(df.columns)
+bool_cols = [item for item in df_cols if item not in ["GENDER", "AGE"]]
+for c in bool_cols:
+    df[c] = df[c].replace({2: 1, 1: 0})
 
-    # Discretize age into 2 categories with high YOUNG because under-represented
-    df["OLD_AGE"] = pd.cut(df["AGE"], bins=[0, 50, 200], labels=[0, 1])
+# Discretize age into 2 categories with high YOUNG because under-represented
+df["OLD_AGE"] = pd.cut(df["AGE"], bins=[0, 50, 200], labels=[0, 1])
 
-    # Convert GENDER into FEMALE
-    df["FEMALE"] = df["GENDER"].map({"M": 0, "F": 1}).astype(int)
+# Convert GENDER into FEMALE
+df["FEMALE"] = df["GENDER"].map({"M": 0, "F": 1}).astype(int)
 
-    # Convert LUNG_CANCER to binary
-    df["LUNG_CANCER"] = df["LUNG_CANCER"].map({"NO": 0, "YES": 1}).astype(int)
+# Convert LUNG_CANCER to binary
+df["LUNG_CANCER"] = df["LUNG_CANCER"].map({"NO": 0, "YES": 1}).astype(int)
 
-    # Drop AGE and FEMALE
-    df.drop(columns=["AGE", "GENDER"], axis=1, inplace=True)
+# Drop AGE and FEMALE
+df.drop(columns=["AGE", "GENDER"], axis=1, inplace=True)
 
-    # --- Networks construction
+# --- Networks construction
 
-    # Create bayesian network
-    bn = gum.BayesNet("LungCancerBN")
-    build_network(bn, df)
-    add_cpts_to_network(bn, df)
+# Create bayesian network
+bn = gum.BayesNet("LungCancerBN")
+build_network(bn, df)
+add_cpts_to_network(bn, df)
 
-    # Create decision network
-    dn = gum.InfluenceDiagram()
-    build_network(dn, df)
-    add_cpts_to_network(dn, df)
+# Create decision network
+dn = gum.InfluenceDiagram()
+build_network(dn, df)
+add_cpts_to_network(dn, df)
 
-    # Add decision making and utility nodes to decision network
-    dn.addDecisionNode(
-        gum.LabelizedVariable("RECOMMEND_SCREENING", "RECOMMEND_SCREENING", 2)
-    )
-    dn.addUtilityNode(gum.LabelizedVariable("U", "U", 1))
+# Add decision making and utility nodes to decision network
+dn.addDecisionNode(
+    gum.LabelizedVariable("RECOMMEND_SCREENING", "RECOMMEND_SCREENING", 2)
+)
+dn.addUtilityNode(gum.LabelizedVariable("U", "U", 1))
 
-    # Add link between utility and result probability
-    dn.addArc("RECOMMEND_SCREENING", "U")
-    dn.addArc("LUNG_CANCER", "U")
+# Add link between utility and result probability
+dn.addArc("RECOMMEND_SCREENING", "U")
+dn.addArc("LUNG_CANCER", "U")
 
-    # Set utility values
-    dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 10
-    dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
-    dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -10
-    dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
+# Set utility values
+dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 10
+dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
+dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -10
+dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
 
-    # --- Network usage
+# --- Network usage
 
-    # Perform inference on BN without evidence
-    ie = gum.LazyPropagation(bn)
-    ie.makeInference()
+# Perform inference on BN without evidence
+ie = gum.LazyPropagation(bn)
+ie.makeInference()
 
-    # Perform inference on BN with some evidence
-    evidence = {"SMOKING": 1, "YELLOW_FINGERS": 1, "COUGHING": 1}
-    for var, val in evidence.items():
-        ie.addEvidence(var, val)
-    ie.makeInference()
+# Perform inference on BN with some evidence
+evidence = {"SMOKING": 1, "YELLOW_FINGERS": 1, "COUGHING": 1}
+for var, val in evidence.items():
+    ie.addEvidence(var, val)
+ie.makeInference()
 
-    # Perform inference on DN without evidence
-    ie_dn = gum.ShaferShenoyLIMIDInference(dn)
-    ie_dn.makeInference()
-    print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
-    print(f"Expected utility: {ie_dn.MEU()}")
+# Perform inference on DN without evidence
+ie_dn = gum.ShaferShenoyLIMIDInference(dn)
+ie_dn.makeInference()
+print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
+print(f"Expected utility: {ie_dn.MEU()}")
 
-    gnb.showInference(dn, evs=evidence)
-
-
-if __name__ == "__main__":
-    main()
+gnb.showInference(dn, evs=evidence)

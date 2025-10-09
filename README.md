@@ -2,21 +2,20 @@
 
 ## Requirements
 
-- Jupyter Notebook
-- Make
-
 - jupyter
 - ipykernel
 - pyagrum
 - pandas
+- jupytext
+
+Note: Please ensure `bash` shell is used. All above listed requirements will be automatically installed when using `./run.sh`.
 
 ## Usage
 
-1. Run `make venv`.
-2. Run `source venv/bin/activate`.
-3. Run `make run`.
+1. Run `./run.sh`. This will build the `venv` for you and open `jupyter notebook`.
+2. Execute code blocks from the generated `main.ipynb` in a web-browser.
 
-Run `make clean` when complete.
+Run `./cleanup.sh` when complete.
 
 ## Authors and acknowledgment
 

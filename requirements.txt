@@ -2,3 +2,4 @@ jupyter
 ipykernel
 pyagrum
 pandas
+jupytext
