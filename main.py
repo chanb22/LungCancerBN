@@ -138,6 +138,10 @@ def main():
     )
     dn.addUtilityNode(gum.LabelizedVariable("U", "U", 1))
 
+    # Add link between utility and result probability
+    dn.addArc("RECOMMEND_SCREENING", "U")
+    dn.addArc("LUNG_CANCER", "U")
+
     # Set utility values
     dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 10
     dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
