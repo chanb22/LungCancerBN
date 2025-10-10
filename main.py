@@ -64,14 +64,11 @@ def add_cpts_to_network(
             )
             net.cpt(node).fillWith(cpt.values.flatten())
 
-        # Print cpt
-        print(net.cpt(node))
-
 
 # --- Data loading
 
 # Load CSV dataset
-df = pd.read_csv("./survey-lung-cancer.csv")
+df = pd.read_csv("./resampled-lung-cancer.csv")
 
 # --- Data preprocessing
 
@@ -147,7 +144,17 @@ dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -10
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
 
-# # --- Network usage
+# Display network (use dn)
+display(dn)
+
+# Display CPTs (can only use bn)
+cpts = [bn.cpt(node) for node in bn.names()]
+names = list(bn.names())
+batch_size = 2
+for i in range(0, len(cpts), batch_size):
+    gnb.sideBySide(*cpts[i : i + batch_size], captions=names[i : i + batch_size])
+
+# --- Network usage
 
 # # Perform inference on BN without evidence
 # ie = gum.LazyPropagation(bn)
@@ -170,12 +177,12 @@ dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
 queries = [
     {"FEMALE": 1, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1, "SHORTNESS_OF_BREATH": 1},
     {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 1},
-    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 0, "SHORTNESS_OF_BREATH": 0}
+    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 0, "SHORTNESS_OF_BREATH": 0},
 ]
 
 # BN queries
-for q in queries: 
-    # evidence needs to be reset for ereach query 
+for q in queries:
+    # Evidence needs to be reset for each query
     ie_bn = gum.LazyPropagation(bn)
     for var, val in q.items():
         ie_bn.addEvidence(var, val)
@@ -185,10 +192,12 @@ for q in queries:
 
 # DN queries
 for q in queries:
-    # evidence needs to be reset for ereach query 
+    # Evidence needs to be reset for each query
     ie_dn = gum.ShaferShenoyLIMIDInference(dn)
     for var, val in q.items():
         ie_dn.addEvidence(var, val)
     ie_dn.makeInference()
 
-    print(f"Query {q}: Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}, Expected utility = {ie_dn.MEU()}")
+    print(
+        f"Query {q}: Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}, Expected utility = {ie_dn.MEU()}"
+    )
