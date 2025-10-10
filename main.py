@@ -1,8 +1,8 @@
-# CSC4025Z Artifical Intelligence
-# Assignment 1: Bayesian Networks
-# Department of Computer Science, University of Cape Town
-# Authors: Unays Bhad (BHDUNA001), Channing Bellamy (BLLCHA013), Raaziq Parkar (PRKRAA002)
-# Date: 8 October 2025
+## CSC4025Z Artifical Intelligence
+### Assignment 1: Bayesian Networks
+### Department of Computer Science, University of Cape Town
+### Authors: Unays Bhad (BHDUNA001), Channing Bellamy (BLLCHA013), Raaziq Parkar (PRKRAA002)
+### Date: 8 October 2025
 
 import pandas as pd
 import pyagrum as gum
@@ -25,6 +25,7 @@ def build_network(
 
     net.addArc("SMOKING", "COUGHING")  # LungCancer
     net.addArc("SMOKING", "SHORTNESS_OF_BREATH")  # LungCancer
+    net.addArc("SMOKING", "YELLOW_FINGERS")  # LungCancer
 
     net.addArc("SMOKING", "LUNG_CANCER")  # SmokingLungCancer
     net.addArc("OLD_AGE", "LUNG_CANCER")  # AgeLungCancer
@@ -65,12 +66,12 @@ def add_cpts_to_network(
             net.cpt(node).fillWith(cpt.values.flatten())
 
 
-# --- Data loading
+## Data loading
 
 # Load CSV dataset
 df = pd.read_csv("./resampled-lung-cancer.csv")
 
-# --- Data preprocessing
+## Data preprocessing
 
 # Rename some columns for better consistency
 df = df.rename(
@@ -116,7 +117,7 @@ df["LUNG_CANCER"] = df["LUNG_CANCER"].map({"NO": 0, "YES": 1}).astype(int)
 # Drop AGE and FEMALE
 df.drop(columns=["AGE", "GENDER"], axis=1, inplace=True)
 
-# --- Networks construction
+## Networks construction
 
 # Create bayesian network
 bn = gum.BayesNet("LungCancerBN")
@@ -154,34 +155,22 @@ batch_size = 2
 for i in range(0, len(cpts), batch_size):
     gnb.sideBySide(*cpts[i : i + batch_size], captions=names[i : i + batch_size])
 
-# --- Network usage
+## Network usage
 
-# # Perform inference on BN without evidence
-# ie = gum.LazyPropagation(bn)
-# ie.makeInference()
-
-# # Perform inference on BN with some evidence
-# evidence = {"SMOKING": 1, "YELLOW_FINGERS": 1, "COUGHING": 1}
-# for var, val in evidence.items():
-#     ie.addEvidence(var, val)
-# ie.makeInference()
-
-# # Perform inference on DN without evidence
-# ie_dn = gum.ShaferShenoyLIMIDInference(dn)
-# ie_dn.makeInference()
-# print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
-# print(f"Expected utility: {ie_dn.MEU()}")
-
+# Perform inference on BN without evidence
 gnb.showInference(bn, evs={})
+
+# Perform inference on DN without evidence
 gnb.showInference(dn, evs={})
 
+# Specify use case queries
 queries = [
     {"FEMALE": 0, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1},
     {"FEMALE": 1, "OLD_AGE": 0, "SMOKING": 0, "SHORTNESS_OF_BREATH": 1},
-    {"FEMALE": 0, "OLD_AGE": 0}
+    {"FEMALE": 0, "OLD_AGE": 0},
 ]
 
-# BN queries
+# Perform inference on BN with some evidence
 for q in queries:
     # Evidence needs to be reset for each query
     ie_bn = gum.LazyPropagation(bn)
@@ -191,7 +180,7 @@ for q in queries:
 
     print(f"Query {q}: P(LUNG_CANCER=1) = {ie_bn.posterior('LUNG_CANCER')[1]}")
 
-# DN queries
+# Perform inference on DN with some evidence
 for q in queries:
     # Evidence needs to be reset for each query
     ie_dn = gum.ShaferShenoyLIMIDInference(dn)
