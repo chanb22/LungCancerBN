@@ -141,7 +141,7 @@ dn.addArc("LUNG_CANCER", "U")
 # Set utility values
 dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 10
 dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
-dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -10
+dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -22
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
 
 # Display network (use dn)
@@ -175,9 +175,9 @@ for i in range(0, len(cpts), batch_size):
 # gnb.showInference(dn, evs=evidence)
 
 queries = [
-    {"FEMALE": 1, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1, "SHORTNESS_OF_BREATH": 1},
-    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 1},
-    {"FEMALE": 0, "OLD_AGE": 0, "SMOKING": 0, "COUGHING": 0, "SHORTNESS_OF_BREATH": 0},
+    {"FEMALE": 0, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1},
+    {"FEMALE": 1, "OLD_AGE": 0, "SMOKING": 0, "SHORTNESS_OF_BREATH": 1},
+    {"FEMALE": 0, "OLD_AGE": 0}
 ]
 
 # BN queries
