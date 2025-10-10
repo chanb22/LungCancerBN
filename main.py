@@ -139,7 +139,7 @@ dn.addArc("RECOMMEND_SCREENING", "U")
 dn.addArc("LUNG_CANCER", "U")
 
 # Set utility values
-dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 10
+dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 0}] = 18
 dn.utility("U")[{"RECOMMEND_SCREENING": 0, "LUNG_CANCER": 1}] = -30
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 0}] = -22
 dn.utility("U")[{"RECOMMEND_SCREENING": 1, "LUNG_CANCER": 1}] = 30
@@ -172,7 +172,8 @@ for i in range(0, len(cpts), batch_size):
 # print(f"Optimal decision: {ie_dn.optimalDecision('RECOMMEND_SCREENING')}")
 # print(f"Expected utility: {ie_dn.MEU()}")
 
-# gnb.showInference(dn, evs=evidence)
+gnb.showInference(bn, evs={})
+gnb.showInference(dn, evs={})
 
 queries = [
     {"FEMALE": 0, "OLD_AGE": 1, "SMOKING": 1, "COUGHING": 1},
