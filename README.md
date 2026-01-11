@@ -1,5 +1,7 @@
 # CSC4025Z Artificial Intelligence Assignment 1: Bayesian Networks
 
+Provide recommendations on whether to go for lung cancer screening based on evidence provided to a bayesian network.
+
 ## Requirements
 
 - jupyter
